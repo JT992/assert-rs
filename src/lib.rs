@@ -82,6 +82,13 @@ impl<T> Assert<T> {
         }
     }
 
+    pub fn map<F, U>(self, f: F) -> Assert<U>
+    where
+        F: FnOnce(T) -> U,
+    {
+        self.info.reassert(f(self.this))
+    }
+
     /// Assert that `self` is equal to `other`.
     ///
     /// # Errors
@@ -182,8 +189,7 @@ impl<T: Debug> Assert<Option<T>> {
         let test_result = self
             .this
             .as_ref()
-            .map(|opt| f(self.info.reassert(opt)).test())
-            .is_some_and(|b| b);
+            .is_some_and(|opt| f(self.info.reassert(opt)).test());
         UnaryAssertion::new(self.this, test_result, "this.is_some_and(f)", self.info)
     }
 
@@ -195,8 +201,7 @@ impl<T: Debug> Assert<Option<T>> {
         let test_result = self
             .this
             .as_ref()
-            .map(|opt| f(self.info.reassert(opt)).test())
-            .is_none_or(|b| b);
+            .is_none_or(|opt| f(self.info.reassert(opt)).test());
         UnaryAssertion::new(self.this, test_result, "this.is_none_or(f)", self.info)
     }
 }
@@ -220,6 +225,30 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     pub fn is_err(self) -> impl Assertion {
         let test_result = self.this.is_err();
         UnaryAssertion::new(self.this, test_result, "this.is_err()", self.info)
+    }
+
+    pub fn is_ok_and<F, A>(self, f: F) -> impl Assertion
+    where
+        F: Fn(Assert<&T>) -> A,
+        A: Assertion,
+    {
+        let test_result = self
+            .this
+            .as_ref()
+            .is_ok_and(|o| f(self.info.reassert(o)).test());
+        UnaryAssertion::new(self.this, test_result, "this.is_ok_and(f)", self.info)
+    }
+
+    pub fn is_err_and<F, A>(self, f: F) -> impl Assertion
+    where
+        F: Fn(Assert<&E>) -> A,
+        A: Assertion,
+    {
+        let test_result = self
+            .this
+            .as_ref()
+            .is_err_and(|e| f(self.info.reassert(e)).test());
+        UnaryAssertion::new(self.this, test_result, "this.is_err_and(f)", self.info)
     }
 }
 

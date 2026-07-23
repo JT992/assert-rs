@@ -149,3 +149,62 @@ fn is_none_or_false() -> impl Assertion {
         .is_none_or(|a| a.copied().is_equal_to(83))
         .should_fail()
 }
+
+#[test]
+fn is_ok_and() -> impl Assertion {
+    assert_that!(Ok::<u8, &str>(1 + 2)).is_ok_and(|o| o.copied().is_equal_to(3))
+}
+
+#[test]
+fn isnt_ok_and() -> impl Assertion {
+    assert_that!(Err::<u8, &str>("oh no"))
+        .is_ok_and(|o| o.copied().is_equal_to(3))
+        .should_fail()
+}
+
+#[test]
+fn is_ok_and_false() -> impl Assertion {
+    assert_that!(Ok::<u8, &str>(3 + 4))
+        .is_ok_and(|o| o.copied().is_equal_to(5))
+        .should_fail()
+}
+
+#[test]
+fn isnt_ok_and_false() -> impl Assertion {
+    assert_that!(Err::<u8, &str>("and the wheel spins and lands on France!"))
+        .is_ok_and(|o| o.copied().is_equal_to(5))
+        .should_fail()
+}
+
+#[test]
+fn is_err_and() -> impl Assertion {
+    assert_that!(Err::<u8, &str>("signed for: nut kick."))
+        .is_err_and(|o| o.copied().map(str::len).is_equal_to(21))
+}
+
+#[test]
+fn isnt_err_and() -> impl Assertion {
+    assert_that!(Ok::<u8, &str>(42))
+        .is_err_and(|o| {
+            o.copied()
+                .is_equal_to("somewhere sunrise begins another day")
+        })
+        .should_fail()
+}
+
+#[test]
+fn is_err_and_false() -> impl Assertion {
+    assert_that!(Err::<u8, &str>("horrible suffering"))
+        .is_err_and(|o| o.copied().is_equal_to("eat fruit"))
+        .should_fail()
+}
+
+#[test]
+fn isnt_err_and_false() -> impl Assertion {
+    assert_that!(Ok::<u8, &str>(250))
+        .is_err_and(|o| {
+            o.copied()
+                .is_equal_to("chip pan fires have gone right out of fashion, haven't they?")
+        })
+        .should_fail()
+}
