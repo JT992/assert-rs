@@ -200,6 +200,26 @@ impl Assert<bool> {
     }
 }
 
+impl<T> Assert<Option<T>> {
+    /// Assert that `self` is `Some`.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if `self` is `None`.
+    pub fn is_some(self) -> Assertion {
+        unary_condition!(self, |opt| opt.is_some())
+    }
+
+    /// Assert that `self` is `None`.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if `self` is `Some`.
+    pub fn is_none(self) -> Assertion {
+        unary_condition!(self, |opt| opt.is_none())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,5 +294,25 @@ mod tests {
     #[test]
     fn isnt_false() -> Assertion {
         Assert::that(true).is_false().should_fail()
+    }
+
+    #[test]
+    fn is_some() -> Assertion {
+        Assert::that(Some("hi")).is_some()
+    }
+
+    #[test]
+    fn isnt_some() -> Assertion {
+        Assert::that(i8::MIN.checked_abs()).is_some().should_fail()
+    }
+
+    #[test]
+    fn is_none() -> Assertion {
+        Assert::that(3_u8.checked_div(0)).is_none()
+    }
+
+    #[test]
+    fn isnt_none() -> Assertion {
+        Assert::that(Some(42)).is_none().should_fail()
     }
 }
