@@ -1,0 +1,93 @@
+use super::*;
+
+#[test]
+fn succeed() -> impl Assertion {
+    succeed!()
+}
+
+#[test]
+fn fail() -> impl Assertion {
+    fail!().should_fail()
+}
+
+#[test]
+#[should_panic = "failed assertion was unwrapped:\nassertion starting at src/tests.rs:17:5 was forced fail"]
+#[allow(clippy::unwrap_used, reason = "verifies that Assert::fail returns Err")]
+fn fail_sanity_check() {
+    fail!().unwrap();
+}
+
+#[test]
+#[should_panic = "failed assertion was unwrapped:\nassertion expected to fail succeeded:\nassertion starting at src/tests.rs:27:5 was forced success"]
+#[allow(
+    clippy::unwrap_used,
+    reason = "verifies that should_fail will fail on a success"
+)]
+fn should_fail_should_fail() {
+    succeed!().should_fail().unwrap();
+}
+
+#[test]
+fn shouldnt_fail_shouldnt_fail() -> impl Assertion {
+    succeed!().should_fail().should_fail()
+}
+
+#[test]
+fn is_equal_to() -> impl Assertion {
+    assert_that!(1 + 2).is_equal_to(3)
+}
+
+#[test]
+fn isnt_equal_to() -> impl Assertion {
+    assert_that!("fruit").is_equal_to("egg").should_fail()
+}
+
+#[test]
+fn is_not_equal_to() -> impl Assertion {
+    assert_that!(2 + 3).is_not_equal_to(4000)
+}
+
+#[test]
+fn isnt_not_equal_to() -> impl Assertion {
+    assert_that!(5_u8.pow(2)).is_not_equal_to(25).should_fail()
+}
+
+#[test]
+fn is_true() -> impl Assertion {
+    assert_that!(true).is_true()
+}
+
+#[test]
+fn isnt_true() -> impl Assertion {
+    assert_that!(false).is_true().should_fail()
+}
+
+#[test]
+fn is_false() -> impl Assertion {
+    assert_that!(false).is_false()
+}
+
+#[test]
+fn isnt_false() -> impl Assertion {
+    assert_that!(true).is_false().should_fail()
+}
+
+#[test]
+fn is_some() -> impl Assertion {
+    assert_that!(Some("hi")).is_some()
+}
+
+#[test]
+fn isnt_some() -> impl Assertion {
+    assert_that!(i8::MIN.checked_abs()).is_some().should_fail()
+}
+
+#[test]
+fn is_none() -> impl Assertion {
+    assert_that!(3_u8.checked_div(0)).is_none()
+}
+
+#[test]
+fn isnt_none() -> impl Assertion {
+    assert_that!(Some(42)).is_none().should_fail()
+}

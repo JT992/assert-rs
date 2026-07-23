@@ -5,6 +5,9 @@ edition = "2024"
 
 [dependencies]
 
+[features]
+no_std = []
+
 [lints.clippy]
 # pedantic - deny all
 pedantic = { level = "deny", priority = -1 }
@@ -65,8 +68,8 @@ unnecessary_safety_doc = "warn"
 unreachable = "warn"
 unseparated_literal_suffix = "warn"
 unused_trait_names = "warn"
-use_debug = "warn"
 verbose_file_reads = "warn"
 
 # allowed
 wrong_self_convention = "allow"
+use_debug = "allow"             # we prefer debug formatting over display
