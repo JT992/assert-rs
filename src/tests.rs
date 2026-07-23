@@ -91,3 +91,25 @@ fn is_none() -> impl Assertion {
 fn isnt_none() -> impl Assertion {
     assert_that!(Some(42)).is_none().should_fail()
 }
+
+#[test]
+fn is_ok() -> impl Assertion {
+    assert_that!(str::from_utf8(&[100])).is_ok()
+}
+
+#[test]
+#[allow(invalid_from_utf8, reason = "yes i know")]
+fn isnt_ok() -> impl Assertion {
+    assert_that!(str::from_utf8(&[200])).is_ok().should_fail()
+}
+
+#[test]
+#[allow(invalid_from_utf8, reason = "yes i know")]
+fn is_err() -> impl Assertion {
+    assert_that!(str::from_utf8(&[200])).is_err()
+}
+
+#[test]
+fn isnt_err() -> impl Assertion {
+    assert_that!(str::from_utf8(&[100])).is_err().should_fail()
+}

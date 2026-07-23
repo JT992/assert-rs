@@ -123,5 +123,25 @@ impl<T: Debug> Assert<Option<T>> {
     }
 }
 
+impl<T: Debug, E: Debug> Assert<Result<T, E>> {
+    /// Assert that `self` is `Ok`.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if `self` is `Err`.
+    pub fn is_ok(self) -> impl Assertion {
+        UnaryAssertion::new(self.this, Result::is_ok, "opt.is_ok()", self.info)
+    }
+
+    /// Assert that `self` is `Err`.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if `self` is `Ok`.
+    pub fn is_err(self) -> impl Assertion {
+        UnaryAssertion::new(self.this, Result::is_err, "opt.is_err()", self.info)
+    }
+}
+
 #[cfg(test)]
 mod tests;
