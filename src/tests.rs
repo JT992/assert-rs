@@ -239,3 +239,32 @@ fn and_fail_both() -> impl Assertion {
         .and(assert_that!(3 + 4).is_equal_to(5))
         .should_fail()
 }
+
+#[test]
+fn or_both() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(3)
+        .or(assert_that!(3 + 4).is_equal_to(7))
+}
+
+#[test]
+fn or_l() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(3)
+        .or(assert_that!(3 + 4).is_equal_to(5))
+}
+
+#[test]
+fn or_r() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(2)
+        .or(assert_that!(3 + 4).is_equal_to(7))
+}
+
+#[test]
+fn or_fail() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(2)
+        .or(assert_that!(3 + 4).is_equal_to(5))
+        .should_fail()
+}

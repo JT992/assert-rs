@@ -29,6 +29,13 @@ pub trait Assertion: Debug + Display + std::process::Termination {
     {
         AndAssertion(self, other)
     }
+
+    fn or(self, other: impl Assertion) -> impl Assertion
+    where
+        Self: Sized,
+    {
+        OrAssertion(self, other)
+    }
 }
 
 #[cfg(feature = "no_std")]
@@ -400,6 +407,61 @@ impl<A: Assertion, B: Assertion> Assertion for AndAssertion<A, B> {
 }
 
 impl<A: Assertion, B: Assertion> Debug for AndAssertion<A, B> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        Display::fmt(self, f)
+    }
+}
+
+pub struct OrAssertion<A, B>(A, B)
+where
+    A: Assertion,
+    B: Assertion;
+
+impl<A: Assertion, B: Assertion> Display for OrAssertion<A, B> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if !self.0.test() && !self.1.test() {
+            write!(
+                f,
+                "both assertions failed when combined with .or()\nassertion 1: {}\nassertion 2: {}",
+                self.0, self.1
+            )
+        } else if !self.0.test() {
+            write!(
+                f,
+                "first assertion failed when combined with .or()\nassertion 1: {}",
+                self.0
+            )
+        } else if !self.1.test() {
+            write!(
+                f,
+                "second assertion failed when combined with .or()\nassertion 2: {}",
+                self.1
+            )
+        } else {
+            write!(f, "(neither assertion failed)")
+        }
+    }
+}
+
+#[cfg(not(feature = "no_std"))]
+impl<A: Assertion, B: Assertion> std::process::Termination for OrAssertion<A, B> {
+    fn report(self) -> std::process::ExitCode {
+        if self.test() {
+            std::process::ExitCode::SUCCESS
+        } else {
+            println!("{self}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+impl<A: Assertion, B: Assertion> Assertion for OrAssertion<A, B> {
+    fn test(&self) -> bool {
+        self.0.test() || self.1.test()
+    }
+}
+
+impl<A: Assertion, B: Assertion> Debug for OrAssertion<A, B> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Display::fmt(self, f)
     }
