@@ -116,6 +116,42 @@ impl<T> Assert<T> {
         let test_result = self.this != other;
         BinaryAssertion::new(self.this, other, test_result, "lhs != rhs", self.info)
     }
+
+    pub fn is_greater_than<U>(self, other: U) -> impl Assertion
+    where
+        T: PartialOrd<U> + Debug,
+        U: Debug,
+    {
+        let test_result = self.this > other;
+        BinaryAssertion::new(self.this, other, test_result, "lhs > rhs", self.info)
+    }
+
+    pub fn is_less_than<U>(self, other: U) -> impl Assertion
+    where
+        T: PartialOrd<U> + Debug,
+        U: Debug,
+    {
+        let test_result = self.this < other;
+        BinaryAssertion::new(self.this, other, test_result, "lhs < rhs", self.info)
+    }
+
+    pub fn is_greater_than_or_equal_to<U>(self, other: U) -> impl Assertion
+    where
+        T: PartialOrd<U> + Debug,
+        U: Debug,
+    {
+        let test_result = self.this >= other;
+        BinaryAssertion::new(self.this, other, test_result, "lhs >= rhs", self.info)
+    }
+
+    pub fn is_less_than_or_equal_to<U>(self, other: U) -> impl Assertion
+    where
+        T: PartialOrd<U> + Debug,
+        U: Debug,
+    {
+        let test_result = self.this <= other;
+        BinaryAssertion::new(self.this, other, test_result, "lhs <= rhs", self.info)
+    }
 }
 
 impl<T> Assert<&T> {

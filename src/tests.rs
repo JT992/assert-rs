@@ -268,3 +268,53 @@ fn or_fail() -> impl Assertion {
         .or(assert_that!(3 + 4).is_equal_to(5))
         .should_fail()
 }
+
+#[test]
+fn is_greater_than() -> impl Assertion {
+    assert_that!(4).is_greater_than(3)
+}
+
+#[test]
+fn is_not_greater_than() -> impl Assertion {
+    assert_that!(5)
+        .is_greater_than(5)
+        .should_fail()
+        .and(assert_that!(5).is_greater_than(6).should_fail())
+}
+
+#[test]
+fn is_less_than() -> impl Assertion {
+    assert_that!(12).is_less_than(42)
+}
+
+#[test]
+fn is_not_less_than() -> impl Assertion {
+    assert_that!(5)
+        .is_less_than(5)
+        .should_fail()
+        .and(assert_that!(5).is_less_than(2).should_fail())
+}
+
+#[test]
+fn is_greater_than_or_equal_to() -> impl Assertion {
+    assert_that!(4)
+        .is_greater_than_or_equal_to(3)
+        .and(assert_that!(42).is_greater_than_or_equal_to(42))
+}
+
+#[test]
+fn is_not_greater_than_or_equal_to() -> impl Assertion {
+    assert_that!(5).is_greater_than_or_equal_to(6).should_fail()
+}
+
+#[test]
+fn is_less_than_or_equal_to() -> impl Assertion {
+    assert_that!(4)
+        .is_less_than_or_equal_to(23)
+        .and(assert_that!(12).is_less_than_or_equal_to(12))
+}
+
+#[test]
+fn is_not_less_than_or_equal_to() -> impl Assertion {
+    assert_that!(3).is_less_than_or_equal_to(1).should_fail()
+}
