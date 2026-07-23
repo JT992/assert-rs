@@ -54,6 +54,15 @@ macro_rules! binary_condition {
     };
 }
 
+macro_rules! unary_condition {
+    ($this:ident, |$x:ident| $condition:expr) => {
+        $this.matches_unary_condition_with_msg(
+            |$x| $condition,
+            concat!("assertion `", stringify!($condition), "` failed"),
+        )
+    };
+}
+
 impl Assert<()> {
     /// Unconditionally make an invalid assertion.
     ///
@@ -77,6 +86,31 @@ impl Assert<()> {
 impl<T> Assert<T> {
     pub const fn that(val: T) -> Self {
         Self(val)
+    }
+
+    /// Make an assertion about this object using a unary operator.
+    /// A default error message will be used if the assertion fails.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if the provided closure returns false.
+    pub fn matches_unary_condition<F>(self, f: F) -> Assertion
+    where
+        F: FnOnce(T) -> bool,
+    {
+        self.matches_unary_condition_with_msg(f, "unary assertion failed")
+    }
+
+    /// Make an assertion about this object using a unary operator.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if the provided closure returns false.
+    pub fn matches_unary_condition_with_msg<F>(self, f: F, fail_msg: &'static str) -> Assertion
+    where
+        F: FnOnce(T) -> bool,
+    {
+        if f(self.0) { Ok(()) } else { Err(fail_msg) }
     }
 
     /// Make an assertion about this object using a binary operator.
@@ -144,6 +178,28 @@ impl<T> Assert<T> {
     }
 }
 
+impl Assert<bool> {
+    /// Assert that `self` is true.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if `self` is false.
+    pub fn is_true(self) -> Assertion {
+        // NOTE: not using the unary_condition macro for this because
+        //  "assertion `this` failed" is a terrible error message
+        self.matches_unary_condition_with_msg(|this| this, "assertion `this.is_true()` failed")
+    }
+
+    /// Assert that `self` is false.
+    ///
+    /// # Errors
+    ///
+    /// `Err` if `self` is true.
+    pub fn is_false(self) -> Assertion {
+        self.matches_unary_condition_with_msg(|this| !this, "assertion `this.is_false()` failed")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,5 +254,25 @@ mod tests {
     #[test]
     fn isnt_not_equal_to() -> Assertion {
         Assert::that(5_u8.pow(2)).is_not_equal_to(25).should_fail()
+    }
+
+    #[test]
+    fn is_true() -> Assertion {
+        Assert::that(true).is_true()
+    }
+
+    #[test]
+    fn isnt_true() -> Assertion {
+        Assert::that(false).is_true().should_fail()
+    }
+
+    #[test]
+    fn is_false() -> Assertion {
+        Assert::that(false).is_false()
+    }
+
+    #[test]
+    fn isnt_false() -> Assertion {
+        Assert::that(true).is_false().should_fail()
     }
 }
