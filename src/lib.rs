@@ -6,6 +6,7 @@ pub use assertion::Assertion;
 use assertion::{BinaryAssertion, UnaryAssertion};
 
 use core::fmt::{Debug, Display};
+use std::ops::Deref;
 
 /// A wrapper around some object that can be reasoned about.
 ///
@@ -24,6 +25,15 @@ pub struct AssertInfo {
     file: &'static str,
     line: u32,
     column: u32,
+}
+
+impl AssertInfo {
+    const fn reassert<T>(self, val: T) -> Assert<T> {
+        Assert {
+            this: val,
+            info: self,
+        }
+    }
 }
 
 impl Display for AssertInfo {
@@ -55,6 +65,23 @@ impl<T> Assert<T> {
         }
     }
 
+    pub const fn as_ref(&self) -> Assert<&T> {
+        Assert {
+            this: &self.this,
+            info: self.info,
+        }
+    }
+
+    pub fn as_deref<U>(&self) -> Assert<&U>
+    where
+        T: Deref<Target = U>,
+    {
+        Assert {
+            this: &self.this,
+            info: self.info,
+        }
+    }
+
     /// Assert that `self` is equal to `other`.
     ///
     /// # Errors
@@ -65,8 +92,8 @@ impl<T> Assert<T> {
         T: PartialEq<U> + Debug,
         U: Debug,
     {
-        // binary_condition!(self, other, |lhs, rhs| lhs == rhs);
-        BinaryAssertion::new(self.this, other, PartialEq::eq, "lhs == rhs", self.info)
+        let test_result = self.this == other;
+        BinaryAssertion::new(self.this, other, test_result, "lhs == rhs", self.info)
     }
 
     /// Assert that `self` is not equal to `other`.
@@ -79,7 +106,30 @@ impl<T> Assert<T> {
         T: PartialEq<U> + Debug,
         U: Debug,
     {
-        BinaryAssertion::new(self.this, other, PartialEq::ne, "lhs != rhs", self.info)
+        let test_result = self.this != other;
+        BinaryAssertion::new(self.this, other, test_result, "lhs != rhs", self.info)
+    }
+}
+
+impl<T> Assert<&T> {
+    pub fn cloned(self) -> Assert<T>
+    where
+        T: Clone,
+    {
+        Assert {
+            this: self.this.clone(),
+            info: self.info,
+        }
+    }
+
+    pub const fn copied(self) -> Assert<T>
+    where
+        T: Copy,
+    {
+        Assert {
+            this: *self.this,
+            info: self.info,
+        }
     }
 }
 
@@ -90,7 +140,7 @@ impl Assert<bool> {
     ///
     /// `Err` if `self` is false.
     pub fn is_true(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, |x| *x, "this.is_true()", self.info)
+        UnaryAssertion::new(self.this, self.this, "this.is_true()", self.info)
     }
 
     /// Assert that `self` is false.
@@ -99,7 +149,7 @@ impl Assert<bool> {
     ///
     /// `Err` if `self` is true.
     pub fn is_false(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, |x| !x, "this.is_false()", self.info)
+        UnaryAssertion::new(self.this, !self.this, "this.is_false()", self.info)
     }
 }
 
@@ -110,7 +160,8 @@ impl<T: Debug> Assert<Option<T>> {
     ///
     /// `Err` if `self` is `None`.
     pub fn is_some(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Option::is_some, "this.is_some()", self.info)
+        let test_result = self.this.is_some();
+        UnaryAssertion::new(self.this, test_result, "this.is_some()", self.info)
     }
 
     /// Assert that `self` is `None`.
@@ -119,7 +170,34 @@ impl<T: Debug> Assert<Option<T>> {
     ///
     /// `Err` if `self` is `Some`.
     pub fn is_none(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Option::is_none, "this.is_none()", self.info)
+        let test_result = self.this.is_none();
+        UnaryAssertion::new(self.this, test_result, "this.is_none()", self.info)
+    }
+
+    pub fn is_some_and<F, A>(self, f: F) -> impl Assertion
+    where
+        F: Fn(Assert<&T>) -> A,
+        A: Assertion,
+    {
+        let test_result = self
+            .this
+            .as_ref()
+            .map(|opt| f(self.info.reassert(opt)).test())
+            .is_some_and(|b| b);
+        UnaryAssertion::new(self.this, test_result, "this.is_some_and(f)", self.info)
+    }
+
+    pub fn is_none_or<F, A>(self, f: F) -> impl Assertion
+    where
+        F: Fn(Assert<&T>) -> A,
+        A: Assertion,
+    {
+        let test_result = self
+            .this
+            .as_ref()
+            .map(|opt| f(self.info.reassert(opt)).test())
+            .is_none_or(|b| b);
+        UnaryAssertion::new(self.this, test_result, "this.is_none_or(f)", self.info)
     }
 }
 
@@ -130,7 +208,8 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     ///
     /// `Err` if `self` is `Err`.
     pub fn is_ok(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Result::is_ok, "this.is_ok()", self.info)
+        let test_result = self.this.is_ok();
+        UnaryAssertion::new(self.this, test_result, "this.is_ok()", self.info)
     }
 
     /// Assert that `self` is `Err`.
@@ -139,7 +218,8 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     ///
     /// `Err` if `self` is `Ok`.
     pub fn is_err(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Result::is_err, "this.is_err()", self.info)
+        let test_result = self.this.is_err();
+        UnaryAssertion::new(self.this, test_result, "this.is_err()", self.info)
     }
 }
 

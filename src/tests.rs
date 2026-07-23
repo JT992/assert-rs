@@ -113,3 +113,39 @@ fn is_err() -> impl Assertion {
 fn isnt_err() -> impl Assertion {
     assert_that!(str::from_utf8(&[100])).is_err().should_fail()
 }
+
+#[test]
+fn is_some_and() -> impl Assertion {
+    assert_that!(8_u8.checked_div(4)).is_some_and(|a| a.copied().is_equal_to(2))
+}
+
+#[test]
+fn isnt_some_and() -> impl Assertion {
+    assert_that!(8_u8.checked_div(0))
+        .is_some_and(|a| a.copied().is_equal_to(2))
+        .should_fail()
+}
+
+#[test]
+fn is_some_and_false() -> impl Assertion {
+    assert_that!(8_u8.checked_div(4))
+        .is_some_and(|a| a.copied().is_equal_to(83))
+        .should_fail()
+}
+
+#[test]
+fn is_none_or() -> impl Assertion {
+    assert_that!(8_u8.checked_div(0)).is_none_or(|a| a.copied().is_equal_to(2))
+}
+
+#[test]
+fn isnt_none_or_true() -> impl Assertion {
+    assert_that!(8_u8.checked_div(4)).is_none_or(|a| a.copied().is_equal_to(2))
+}
+
+#[test]
+fn is_none_or_false() -> impl Assertion {
+    assert_that!(8_u8.checked_div(4))
+        .is_none_or(|a| a.copied().is_equal_to(83))
+        .should_fail()
+}

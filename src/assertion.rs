@@ -39,20 +39,16 @@ pub trait Assertion: Debug + Display {
 }
 
 #[must_use = "assertions do not fire unless returned from a test"]
-pub struct BinaryAssertion<F, T, U>
-where
-    F: Fn(&T, &U) -> bool,
-{
+pub struct BinaryAssertion<T, U> {
     lhs: T,
     rhs: U,
-    test_function: F,
+    test_result: bool,
     test_repr: &'static str,
     info: AssertInfo,
 }
 
-impl<F, T, U> Display for BinaryAssertion<F, T, U>
+impl<T, U> Display for BinaryAssertion<T, U>
 where
-    F: Fn(&T, &U) -> bool,
     T: Debug,
     U: Debug,
 {
@@ -60,7 +56,7 @@ where
         let Self {
             lhs,
             rhs,
-            test_function: _,
+            test_result: _,
             test_repr,
             info: AssertInfo { file, line, column },
         } = self;
@@ -72,9 +68,8 @@ where
     }
 }
 
-impl<F, T, U> Debug for BinaryAssertion<F, T, U>
+impl<T, U> Debug for BinaryAssertion<T, U>
 where
-    F: Fn(&T, &U) -> bool,
     T: Debug,
     U: Debug,
 {
@@ -83,21 +78,18 @@ where
     }
 }
 
-impl<F, T, U> BinaryAssertion<F, T, U>
-where
-    F: Fn(&T, &U) -> bool,
-{
+impl<T, U> BinaryAssertion<T, U> {
     pub(crate) const fn new(
         lhs: T,
         rhs: U,
-        test_function: F,
+        test_result: bool,
         test_repr: &'static str,
         info: AssertInfo,
     ) -> Self {
         Self {
             lhs,
             rhs,
-            test_function,
+            test_result,
             test_repr,
             info,
         }
@@ -105,9 +97,8 @@ where
 }
 
 #[cfg(not(feature = "no_std"))]
-impl<F, T, U> std::process::Termination for BinaryAssertion<F, T, U>
+impl<T, U> std::process::Termination for BinaryAssertion<T, U>
 where
-    F: Fn(&T, &U) -> bool,
     T: Debug,
     U: Debug,
 {
@@ -121,37 +112,32 @@ where
     }
 }
 
-impl<F, T, U> Assertion for BinaryAssertion<F, T, U>
+impl<T, U> Assertion for BinaryAssertion<T, U>
 where
-    F: Fn(&T, &U) -> bool,
     T: Debug,
     U: Debug,
 {
     fn test(&self) -> bool {
-        (self.test_function)(&self.lhs, &self.rhs)
+        self.test_result
     }
 }
 
 #[must_use = "assertions do not fire unless returned from a test"]
-pub struct UnaryAssertion<F, T>
-where
-    F: Fn(&T) -> bool,
-{
+pub struct UnaryAssertion<T> {
     this: T,
-    test_function: F,
+    test_result: bool,
     test_repr: &'static str,
     info: AssertInfo,
 }
 
-impl<F, T> Display for UnaryAssertion<F, T>
+impl<T> Display for UnaryAssertion<T>
 where
-    F: Fn(&T) -> bool,
     T: Debug,
 {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         let Self {
             this,
-            test_function: _,
+            test_result: _,
             test_repr,
             info: AssertInfo { file, line, column },
         } = self;
@@ -163,9 +149,8 @@ where
     }
 }
 
-impl<F, T> Debug for UnaryAssertion<F, T>
+impl<T> Debug for UnaryAssertion<T>
 where
-    F: Fn(&T) -> bool,
     T: Debug,
 {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -173,19 +158,16 @@ where
     }
 }
 
-impl<F, T> UnaryAssertion<F, T>
-where
-    F: Fn(&T) -> bool,
-{
+impl<T> UnaryAssertion<T> {
     pub(crate) const fn new(
         this: T,
-        test_function: F,
+        test_result: bool,
         test_repr: &'static str,
         info: AssertInfo,
     ) -> Self {
         Self {
             this,
-            test_function,
+            test_result,
             test_repr,
             info,
         }
@@ -193,9 +175,8 @@ where
 }
 
 #[cfg(not(feature = "no_std"))]
-impl<F, T> std::process::Termination for UnaryAssertion<F, T>
+impl<T> std::process::Termination for UnaryAssertion<T>
 where
-    F: Fn(&T) -> bool,
     T: Debug,
 {
     fn report(self) -> std::process::ExitCode {
@@ -208,13 +189,12 @@ where
     }
 }
 
-impl<F, T> Assertion for UnaryAssertion<F, T>
+impl<T> Assertion for UnaryAssertion<T>
 where
-    F: Fn(&T) -> bool,
     T: Debug,
 {
     fn test(&self) -> bool {
-        (self.test_function)(&self.this)
+        self.test_result
     }
 }
 
