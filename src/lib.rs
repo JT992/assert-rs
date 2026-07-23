@@ -99,7 +99,7 @@ impl Assert<bool> {
     ///
     /// `Err` if `self` is true.
     pub fn is_false(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, |x| !x, "this.is_true()", self.info)
+        UnaryAssertion::new(self.this, |x| !x, "this.is_false()", self.info)
     }
 }
 
@@ -110,7 +110,7 @@ impl<T: Debug> Assert<Option<T>> {
     ///
     /// `Err` if `self` is `None`.
     pub fn is_some(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Option::is_some, "opt.is_some()", self.info)
+        UnaryAssertion::new(self.this, Option::is_some, "this.is_some()", self.info)
     }
 
     /// Assert that `self` is `None`.
@@ -119,7 +119,7 @@ impl<T: Debug> Assert<Option<T>> {
     ///
     /// `Err` if `self` is `Some`.
     pub fn is_none(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Option::is_none, "opt.is_none()", self.info)
+        UnaryAssertion::new(self.this, Option::is_none, "this.is_none()", self.info)
     }
 }
 
@@ -130,7 +130,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     ///
     /// `Err` if `self` is `Err`.
     pub fn is_ok(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Result::is_ok, "opt.is_ok()", self.info)
+        UnaryAssertion::new(self.this, Result::is_ok, "this.is_ok()", self.info)
     }
 
     /// Assert that `self` is `Err`.
@@ -139,7 +139,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     ///
     /// `Err` if `self` is `Ok`.
     pub fn is_err(self) -> impl Assertion {
-        UnaryAssertion::new(self.this, Result::is_err, "opt.is_err()", self.info)
+        UnaryAssertion::new(self.this, Result::is_err, "this.is_err()", self.info)
     }
 }
 
