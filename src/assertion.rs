@@ -22,6 +22,13 @@ pub trait Assertion: Debug + Display + std::process::Termination {
     fn unwrap(&self) {
         assert!(self.test(), "failed assertion was unwrapped:\n{self}");
     }
+
+    fn and(self, other: impl Assertion) -> impl Assertion
+    where
+        Self: Sized,
+    {
+        AndAssertion(self, other)
+    }
 }
 
 #[cfg(feature = "no_std")]
@@ -338,6 +345,61 @@ impl<A: Assertion> Assertion for ShouldFail<A> {
 }
 
 impl<A: Assertion> Debug for ShouldFail<A> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        Display::fmt(self, f)
+    }
+}
+
+pub struct AndAssertion<A, B>(A, B)
+where
+    A: Assertion,
+    B: Assertion;
+
+impl<A: Assertion, B: Assertion> Display for AndAssertion<A, B> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if !self.0.test() && !self.1.test() {
+            write!(
+                f,
+                "both assertions failed when combined with .and()\nassertion 1: {}\nassertion 2: {}",
+                self.0, self.1
+            )
+        } else if !self.0.test() {
+            write!(
+                f,
+                "first assertion failed when combined with .and()\nassertion 1: {}",
+                self.0
+            )
+        } else if !self.1.test() {
+            write!(
+                f,
+                "second assertion failed when combined with .and()\nassertion 2: {}",
+                self.1
+            )
+        } else {
+            write!(f, "(neither assertion failed)")
+        }
+    }
+}
+
+#[cfg(not(feature = "no_std"))]
+impl<A: Assertion, B: Assertion> std::process::Termination for AndAssertion<A, B> {
+    fn report(self) -> std::process::ExitCode {
+        if self.test() {
+            std::process::ExitCode::SUCCESS
+        } else {
+            println!("{self}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+impl<A: Assertion, B: Assertion> Assertion for AndAssertion<A, B> {
+    fn test(&self) -> bool {
+        self.0.test() && self.1.test()
+    }
+}
+
+impl<A: Assertion, B: Assertion> Debug for AndAssertion<A, B> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Display::fmt(self, f)
     }

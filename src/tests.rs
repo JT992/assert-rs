@@ -208,3 +208,34 @@ fn isnt_err_and_false() -> impl Assertion {
         })
         .should_fail()
 }
+
+#[test]
+fn and() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(3)
+        .and(assert_that!(3 + 4).is_equal_to(7))
+}
+
+#[test]
+fn and_fail_l() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(3)
+        .and(assert_that!(3 + 4).is_equal_to(5))
+        .should_fail()
+}
+
+#[test]
+fn and_fail_r() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(2)
+        .and(assert_that!(3 + 4).is_equal_to(7))
+        .should_fail()
+}
+
+#[test]
+fn and_fail_both() -> impl Assertion {
+    assert_that!(1 + 2)
+        .is_equal_to(2)
+        .and(assert_that!(3 + 4).is_equal_to(5))
+        .should_fail()
+}
