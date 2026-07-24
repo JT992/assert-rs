@@ -1,7 +1,11 @@
 [package]
 name = "assert-rs"
+description = "An assertion library that uses types and data to fail tests instead of panicking."
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+repository = "https://github.com/JT992/assert-rs"
+readme = "README.md"
 
 [dependencies]
 
