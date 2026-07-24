@@ -4,7 +4,7 @@ I made this crate for a project I'm working on that's `#[no_std]`, has no alloca
 
 That said, this library still works for crates that use the standard test framework. Instead of returning `()` from tests, simply return `impl Assertion`:
 
-```
+```no_run
 #[test]
 fn is_equal_to() -> impl Assertion {
     assert_that!(1 + 2).is_equal_to(3)
@@ -15,7 +15,7 @@ and the test framework will use the `std::process::Termination` implementation o
 
 There is also `multi_assert!`, which allows you to test multiple assertions at once:
 
-```
+```no_run
 #[test]
 fn multi_assert() -> impl Assertion {
     multi_assert!(
@@ -30,7 +30,7 @@ fn multi_assert() -> impl Assertion {
 
 Multi-assertions are not short-circuiting, so failed assertions will print all their errors:
 
-```
+```no_run
 #[test]
 fn multi_assert_fail_messages() -> impl Assertion {
     multi_assert!(
@@ -62,7 +62,7 @@ assertion failures in a multi-assert:
 
 You can even use assertions of different types in multi-assertions using the `#[dyn]` attribute:
 
-```
+```no_run
 #[test]
 fn multi_assert_dyn() -> impl Assertion {
     multi_assert!(#[dyn] // <- casts assertions to `dyn Assertion`

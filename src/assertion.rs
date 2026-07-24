@@ -270,7 +270,7 @@ impl Assertion for Succeed {
 
 /// Construct an [`Assertion`] that will always succeed.
 ///
-/// ```
+/// ```no_run
 /// #[test]
 /// fn succeed() -> impl Assertion {
 ///     succeed!()
@@ -335,7 +335,7 @@ impl Assertion for Fail {
 
 /// Construct an [`Assertion`] that will always fail.
 ///
-/// ```
+/// ```no_run
 /// #[test]
 /// fn fail() -> impl Assertion {
 ///     fail!().should_fail()
@@ -504,7 +504,7 @@ impl<A: Assertion, const N: usize> Debug for MultiAssertion<A, N> {
 }
 
 #[cfg(not(feature = "no_alloc"))]
-#[doc = include_str!("multi_assert_doc.md")]
+#[cfg_attr(doc, doc = include_str!("multi_assert_doc.md"))]
 #[macro_export]
 macro_rules! multi_assert {
     [#[dyn] $($this:expr),+ $(,)?] => {
@@ -520,7 +520,7 @@ macro_rules! multi_assert {
 }
 
 #[cfg(feature = "no_alloc")]
-#[doc = include_str!("multi_assert_doc.md")]
+#[cfg_attr(doc, doc = include_str!("multi_assert_doc.md"))]
 #[macro_export]
 macro_rules! multi_assert {
     [#[dyn] $($this:expr),+ $(,)?] => {

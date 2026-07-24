@@ -1,6 +1,6 @@
 Construct a group of assertions that will all be tested simultaneously. If one assertion fails, the group as a whole will fail.
 
-```
+```no_run
 #[test]
 fn multi_assert() -> impl Assertion {
     multi_assert!(
@@ -13,9 +13,9 @@ fn multi_assert() -> impl Assertion {
 }
 ```
 
-Note that the assertions passed into multi_assert must (by default) have the same type, but it is possible to use varying types by first supplying the `#[dyn]` attribute:
+Note that the assertions passed into `multi_assert` must (by default) have the same type, but it is possible to use varying types by first supplying the `#[dyn]` attribute:
 
-```
+```no_run
 #[test]
 fn multi_assert_dyn() -> impl Assertion {
     multi_assert!(#[dyn] // <- casts assertions to `dyn Assertion`

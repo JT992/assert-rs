@@ -1,4 +1,4 @@
-#![doc = include_str!("../README.md")]
+#![cfg_attr(doc, doc = include_str!("../README.md"))]
 #![cfg_attr(feature = "no_std", no_std)]
 
 pub mod assertion;
@@ -46,7 +46,7 @@ impl Display for AssertInfo {
 
 /// Construct the first part of an [`Assertion`].
 ///
-/// ```
+/// ```no_run
 /// #[test]
 /// fn is_equal_to() -> impl Assertion {
 ///     assert_that!(1 + 2).is_equal_to(3)
@@ -163,7 +163,7 @@ impl<T> Assert<T> {
     }
 
     /// Assert that `self` is contained by `other`.
-    pub fn is_in<'a>(self, container: &'a [T]) -> BinaryAssertion<&'a [T], T>
+    pub fn is_in(self, container: &[T]) -> BinaryAssertion<&[T], T>
     where
         T: PartialEq,
     {
@@ -171,7 +171,7 @@ impl<T> Assert<T> {
     }
 
     /// Assert that `self` is not contained by `other`.
-    pub fn is_not_in<'a>(self, container: &'a [T]) -> BinaryAssertion<&'a [T], T>
+    pub fn is_not_in(self, container: &[T]) -> BinaryAssertion<&[T], T>
     where
         T: PartialEq,
     {
@@ -362,25 +362,25 @@ impl<'a, T> Assert<&'a [T]> {
     }
 
     /// Assert that `self` is empty.
-    pub fn is_empty(self) -> UnaryAssertion<&'a [T]> {
+    pub const fn is_empty(self) -> UnaryAssertion<&'a [T]> {
         let test_result = self.this.is_empty();
         UnaryAssertion::new(self.this, test_result, "this.is_empty()", self.info)
     }
 
     /// Assert that `self` is not empty.
-    pub fn is_not_empty(self) -> UnaryAssertion<&'a [T]> {
+    pub const fn is_not_empty(self) -> UnaryAssertion<&'a [T]> {
         let test_result = !self.this.is_empty();
         UnaryAssertion::new(self.this, test_result, "!this.is_empty()", self.info)
     }
 
     /// Assert that `self` has the given length.
-    pub fn is_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
+    pub const fn is_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
         let test_result = self.this.len() == len;
         BinaryAssertion::new(self.this, len, test_result, "lhs.is_len(rhs)", self.info)
     }
 
     /// Assert that `self` does not have the given length.
-    pub fn is_not_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
+    pub const fn is_not_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
         let test_result = self.this.len() != len;
         BinaryAssertion::new(self.this, len, test_result, "!lhs.is_len(rhs)", self.info)
     }
