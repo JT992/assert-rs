@@ -6,8 +6,10 @@ use crate::AssertInfo;
 #[must_use = "assertions do not fire unless returned from a test"]
 /// An assertion that has been made about some object.
 pub trait Assertion: Debug + Display + std::process::Termination {
+    /// `true` if the assertion was true.
     fn test(&self) -> bool;
 
+    /// Wrap the assertion in [`ShouldFail`], inverting its condition.
     fn should_fail(self) -> ShouldFail<Self>
     where
         Self: Sized,
@@ -15,6 +17,11 @@ pub trait Assertion: Debug + Display + std::process::Termination {
         ShouldFail(self)
     }
 
+    /// Panic if the assertion was false.
+    ///
+    /// # Panics
+    ///
+    /// See above.
     #[allow(
         clippy::panic,
         reason = "I agree with you clippy, but some people don't care about panics."
@@ -28,8 +35,10 @@ pub trait Assertion: Debug + Display + std::process::Termination {
 #[must_use = "assertions do not fire unless returned from a test"]
 /// An assertion that has been made about some object.
 pub trait Assertion: Debug + Display {
+    /// `true` if the assertion was true.
     fn test(&self) -> bool;
 
+    /// Wrap the assertion in [`ShouldFail`], inverting its condition.
     fn should_fail(self) -> ShouldFail<Self>
     where
         Self: Sized,
@@ -37,6 +46,11 @@ pub trait Assertion: Debug + Display {
         ShouldFail(self)
     }
 
+    /// Panic if the assertion was false.
+    ///
+    /// # Panics
+    ///
+    /// See above.
     #[allow(
         clippy::panic,
         reason = "I agree with you clippy, but some people don't care about panics."
@@ -46,6 +60,7 @@ pub trait Assertion: Debug + Display {
     }
 }
 
+/// An assertion about two objects `lhs` and `rhs`.
 #[must_use = "assertions do not fire unless returned from a test"]
 pub struct BinaryAssertion<T, U> {
     lhs: T,
@@ -130,6 +145,7 @@ where
     }
 }
 
+/// An assertion about an object `this`.
 #[must_use = "assertions do not fire unless returned from a test"]
 pub struct UnaryAssertion<T> {
     this: T,
@@ -206,6 +222,7 @@ where
     }
 }
 
+/// An assertion that will unconditionally succeed.
 #[must_use = "assertions do not fire unless returned from a test"]
 pub struct Succeed {
     info: AssertInfo,
@@ -251,6 +268,14 @@ impl Assertion for Succeed {
     }
 }
 
+/// Construct an [`Assertion`] that will always succeed.
+///
+/// ```
+/// #[test]
+/// fn succeed() -> impl Assertion {
+///     succeed!()
+/// }
+/// ```
 #[macro_export]
 macro_rules! succeed {
     () => {
@@ -262,6 +287,7 @@ macro_rules! succeed {
     };
 }
 
+/// An assertion that will unconditionally fail.
 #[must_use = "assertions do not fire unless returned from a test"]
 pub struct Fail {
     info: AssertInfo,
@@ -307,6 +333,14 @@ impl Assertion for Fail {
     }
 }
 
+/// Construct an [`Assertion`] that will always fail.
+///
+/// ```
+/// #[test]
+/// fn fail() -> impl Assertion {
+///     fail!().should_fail()
+/// }
+/// ```
 #[macro_export]
 macro_rules! fail {
     () => {
@@ -318,6 +352,8 @@ macro_rules! fail {
     };
 }
 
+/// An assertion that will fail if the given assertion was true
+/// and succeed if the given assertion was false.
 pub struct ShouldFail<A: Assertion>(A);
 
 impl<A: Assertion> Display for ShouldFail<A> {
@@ -361,6 +397,10 @@ mod multi_dyn_assertion {
     extern crate alloc;
     use alloc::boxed::Box;
 
+    /// A group of assertions, possibly of different types, all tested simultaneously.
+    ///
+    /// These can be created using the [`multi_assert!`](crate::multi_assert) macro.
+    /// See its docs for more.
     pub struct MultiDynAssertion<const N: usize>([Box<dyn Assertion>; N]);
 
     impl<const N: usize> Display for MultiDynAssertion<N> {
@@ -379,7 +419,8 @@ mod multi_dyn_assertion {
 
     impl<const N: usize> MultiDynAssertion<N> {
         #[must_use]
-        /// You can use [`multi_assert!`] with `#[dyn]` instead, but it's not required.
+        #[doc(hidden)]
+        /// You can use [`multi_assert!`](crate::multi_assert) with `#[dyn]` instead, but it's not required.
         pub fn new(assertions: [Box<dyn Assertion>; N]) -> Self {
             Self(assertions)
         }
@@ -410,6 +451,10 @@ mod multi_dyn_assertion {
     }
 }
 
+/// A group of assertions, all tested simultaneously.
+///
+/// These can be created using the [`multi_assert!`](crate::multi_assert) macro.
+/// See its docs for more.
 pub struct MultiAssertion<A: Assertion, const N: usize>([A; N]);
 
 impl<A: Assertion, const N: usize> Display for MultiAssertion<A, N> {
@@ -428,7 +473,7 @@ impl<A: Assertion, const N: usize> Display for MultiAssertion<A, N> {
 
 impl<A: Assertion, const N: usize> MultiAssertion<A, N> {
     #[must_use]
-    /// You can use [`multi_assert!`] instead, but it's not required.
+    /// You can use [`multi_assert!`](crate::multi_assert) instead, but it's not required.
     pub const fn new(assertions: [A; N]) -> Self {
         Self(assertions)
     }
@@ -459,6 +504,7 @@ impl<A: Assertion, const N: usize> Debug for MultiAssertion<A, N> {
 }
 
 #[cfg(not(feature = "no_alloc"))]
+#[doc = include_str!("multi_assert_doc.md")]
 #[macro_export]
 macro_rules! multi_assert {
     [#[dyn] $($this:expr),+ $(,)?] => {
@@ -474,6 +520,7 @@ macro_rules! multi_assert {
 }
 
 #[cfg(feature = "no_alloc")]
+#[doc = include_str!("multi_assert_doc.md")]
 #[macro_export]
 macro_rules! multi_assert {
     [#[dyn] $($this:expr),+ $(,)?] => {

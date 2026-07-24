@@ -10,9 +10,8 @@ use core::ops::Deref;
 
 /// A wrapper around some object that can be reasoned about.
 ///
-/// Use [`Assert::that`] to construct an `Assert` and then use methods to make an [`Assertion`].
-/// This can then be returned from the test or processed further (since `Assertion` is just
-/// a type alias for Result).
+/// Use [`assert_that!`] to construct an `Assert` and then use methods to make some [`Assertion`].
+/// `Assertion`s can be returned from tests and verified by the test framework.
 #[derive(Debug, Clone, Copy)]
 #[must_use = "this blank assertion will do nothing unless it is tested"]
 pub struct Assert<T> {
@@ -20,6 +19,7 @@ pub struct Assert<T> {
     info: AssertInfo,
 }
 
+/// Information about an invocation of [`assert_that!`].
 #[derive(Debug, Clone, Copy)]
 pub struct AssertInfo {
     file: &'static str,
@@ -43,6 +43,14 @@ impl Display for AssertInfo {
     }
 }
 
+/// Construct the first part of an [`Assertion`].
+///
+/// ```
+/// #[test]
+/// fn is_equal_to() -> impl Assertion {
+///     assert_that!(1 + 2).is_equal_to(3)
+/// }
+/// ```
 #[macro_export]
 macro_rules! assert_that {
     ($this:expr) => {
@@ -57,7 +65,8 @@ macro_rules! assert_that {
 
 impl<T> Assert<T> {
     #[doc(hidden)]
-    /// Don't use this constructor. Use [`assert_that!`] instead.
+    /// Don't use this constructor. [`assert_that!`] will fill in the `file`, `line` and `column`
+    /// fields for you and you should use it instead.
     pub const fn manual_constructor(this: T, file: &'static str, line: u32, column: u32) -> Self {
         Self {
             this,
@@ -65,6 +74,7 @@ impl<T> Assert<T> {
         }
     }
 
+    /// Converts from `&Assert<T>` to `Assert<&T>`.
     pub const fn as_ref(&self) -> Assert<&T> {
         Assert {
             this: &self.this,
@@ -72,6 +82,7 @@ impl<T> Assert<T> {
         }
     }
 
+    /// Converts from `Assert<T>` or `&Assert<T>` to `Assert<&T::Target>` via [`Deref`].
     pub fn as_deref<U>(&self) -> Assert<&U>
     where
         T: Deref<Target = U>,
@@ -82,6 +93,7 @@ impl<T> Assert<T> {
         }
     }
 
+    /// Maps an `Assert<T>` to an `Assert<U>` by applying a function to its contained value.
     pub fn map<F, U>(self, f: F) -> Assert<U>
     where
         F: FnOnce(T) -> U,
@@ -90,10 +102,6 @@ impl<T> Assert<T> {
     }
 
     /// Assert that `self` is equal to `other`.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if the two values are not equal.
     pub fn is_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialEq<U> + Debug,
@@ -104,10 +112,6 @@ impl<T> Assert<T> {
     }
 
     /// Assert that `self` is not equal to `other`.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if the two values are equal.
     pub fn is_not_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialEq<U> + Debug,
@@ -117,6 +121,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs != rhs", self.info)
     }
 
+    /// Assert that `self` is greater than `other`.
     pub fn is_greater_than<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
@@ -126,6 +131,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs > rhs", self.info)
     }
 
+    /// Assert that `self` is less than `other`.
     pub fn is_less_than<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
@@ -135,6 +141,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs < rhs", self.info)
     }
 
+    /// Assert that `self` is greater than or equal to `other`.
     pub fn is_greater_than_or_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
@@ -144,6 +151,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs >= rhs", self.info)
     }
 
+    /// Assert that `self` is less than or equal to `other`.
     pub fn is_less_than_or_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
@@ -153,6 +161,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs <= rhs", self.info)
     }
 
+    /// Assert that `self` is contained by `other`.
     pub fn is_in<'a>(self, container: &'a [T]) -> BinaryAssertion<&'a [T], T>
     where
         T: PartialEq,
@@ -160,6 +169,7 @@ impl<T> Assert<T> {
         self.info.reassert(container).contains(self.this)
     }
 
+    /// Assert that `self` is not contained by `other`.
     pub fn is_not_in<'a>(self, container: &'a [T]) -> BinaryAssertion<&'a [T], T>
     where
         T: PartialEq,
@@ -169,6 +179,7 @@ impl<T> Assert<T> {
 }
 
 impl<T> Assert<&T> {
+    /// Maps an `Assert<&T>` to `Assert<T>` by cloning the contained value.
     pub fn cloned(self) -> Assert<T>
     where
         T: Clone,
@@ -179,6 +190,7 @@ impl<T> Assert<&T> {
         }
     }
 
+    /// Maps an `Assert<&T>` to `Assert<T>` by copying the contained value.
     pub const fn copied(self) -> Assert<T>
     where
         T: Copy,
@@ -192,19 +204,11 @@ impl<T> Assert<&T> {
 
 impl Assert<bool> {
     /// Assert that `self` is true.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if `self` is false.
     pub const fn is_true(self) -> UnaryAssertion<bool> {
         UnaryAssertion::new(self.this, self.this, "this.is_true()", self.info)
     }
 
     /// Assert that `self` is false.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if `self` is true.
     pub const fn is_false(self) -> UnaryAssertion<bool> {
         UnaryAssertion::new(self.this, !self.this, "this.is_false()", self.info)
     }
@@ -212,25 +216,18 @@ impl Assert<bool> {
 
 impl<T: Debug> Assert<Option<T>> {
     /// Assert that `self` is `Some`.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if `self` is `None`.
     pub fn is_some(self) -> UnaryAssertion<Option<T>> {
         let test_result = self.this.is_some();
         UnaryAssertion::new(self.this, test_result, "this.is_some()", self.info)
     }
 
     /// Assert that `self` is `None`.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if `self` is `Some`.
     pub fn is_none(self) -> UnaryAssertion<Option<T>> {
         let test_result = self.this.is_none();
         UnaryAssertion::new(self.this, test_result, "this.is_none()", self.info)
     }
 
+    /// Assert that `self` is `Some` and the `Some` value matches a predicate.
     pub fn is_some_and<F, A>(self, f: F) -> UnaryAssertion<Option<T>>
     where
         F: Fn(Assert<&T>) -> A,
@@ -243,6 +240,7 @@ impl<T: Debug> Assert<Option<T>> {
         UnaryAssertion::new(self.this, test_result, "this.is_some_and(f)", self.info)
     }
 
+    /// Assert that `self` is `None` or the `Some` value matches a predicate.
     pub fn is_none_or<F, A>(self, f: F) -> UnaryAssertion<Option<T>>
     where
         F: Fn(Assert<&T>) -> A,
@@ -258,25 +256,18 @@ impl<T: Debug> Assert<Option<T>> {
 
 impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     /// Assert that `self` is `Ok`.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if `self` is `Err`.
     pub fn is_ok(self) -> UnaryAssertion<Result<T, E>> {
         let test_result = self.this.is_ok();
         UnaryAssertion::new(self.this, test_result, "this.is_ok()", self.info)
     }
 
     /// Assert that `self` is `Err`.
-    ///
-    /// # Errors
-    ///
-    /// `Err` if `self` is `Ok`.
     pub fn is_err(self) -> UnaryAssertion<Result<T, E>> {
         let test_result = self.this.is_err();
         UnaryAssertion::new(self.this, test_result, "this.is_err()", self.info)
     }
 
+    /// Assert that `self` is `Ok` and the `Ok` value matches a predicate.
     pub fn is_ok_and<F, A>(self, f: F) -> impl Assertion
     where
         F: Fn(Assert<&T>) -> A,
@@ -289,6 +280,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
         UnaryAssertion::new(self.this, test_result, "this.is_ok_and(f)", self.info)
     }
 
+    /// Assert that `self` is `Err` and the `Err` value matches a predicate.
     pub fn is_err_and<F, A>(self, f: F) -> UnaryAssertion<Result<T, E>>
     where
         F: Fn(Assert<&E>) -> A,
@@ -303,6 +295,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
 }
 
 impl<'a, T> Assert<&'a [T]> {
+    /// Assert that `self` is sorted according to [`PartialOrd::partial_cmp`].
     pub fn is_sorted(self) -> UnaryAssertion<&'a [T]>
     where
         T: PartialOrd,
@@ -311,6 +304,7 @@ impl<'a, T> Assert<&'a [T]> {
         UnaryAssertion::new(self.this, test_result, "this.is_sorted()", self.info)
     }
 
+    /// Assert that `self` is not sorted according to [`PartialOrd::partial_cmp`].
     pub fn is_not_sorted(self) -> UnaryAssertion<&'a [T]>
     where
         T: PartialOrd,
@@ -319,6 +313,7 @@ impl<'a, T> Assert<&'a [T]> {
         UnaryAssertion::new(self.this, test_result, "!this.is_sorted()", self.info)
     }
 
+    /// Assert that `self` is sorted according to the provided comparison function.
     pub fn is_sorted_by<'b, F>(self, compare: F) -> UnaryAssertion<&'a [T]>
     where
         F: FnMut(&'b T, &'b T) -> bool,
@@ -328,6 +323,7 @@ impl<'a, T> Assert<&'a [T]> {
         UnaryAssertion::new(self.this, test_result, "this.is_sorted_by()", self.info)
     }
 
+    /// Assert that `self` is not sorted according to the provided comparison function.
     pub fn is_not_sorted_by<'b, F>(self, compare: F) -> UnaryAssertion<&'a [T]>
     where
         F: FnMut(&'b T, &'b T) -> bool,
@@ -337,6 +333,7 @@ impl<'a, T> Assert<&'a [T]> {
         UnaryAssertion::new(self.this, test_result, "!this.is_sorted_by()", self.info)
     }
 
+    /// Assert that `self` is sorted according to the provided key extraction function.
     pub fn is_sorted_by_key<'b, F, K>(self, f: F) -> UnaryAssertion<&'a [T]>
     where
         F: FnMut(&'b T) -> K,
@@ -347,6 +344,7 @@ impl<'a, T> Assert<&'a [T]> {
         UnaryAssertion::new(self.this, test_result, "this.is_sorted_by_key()", self.info)
     }
 
+    /// Assert that `self` is not sorted according to the provided key extraction function.
     pub fn is_not_sorted_by_key<'b, F, K>(self, f: F) -> UnaryAssertion<&'a [T]>
     where
         F: FnMut(&'b T) -> K,
@@ -362,26 +360,31 @@ impl<'a, T> Assert<&'a [T]> {
         )
     }
 
+    /// Assert that `self` is empty.
     pub fn is_empty(self) -> UnaryAssertion<&'a [T]> {
         let test_result = self.this.is_empty();
         UnaryAssertion::new(self.this, test_result, "this.is_empty()", self.info)
     }
 
+    /// Assert that `self` is not empty.
     pub fn is_not_empty(self) -> UnaryAssertion<&'a [T]> {
         let test_result = !self.this.is_empty();
         UnaryAssertion::new(self.this, test_result, "!this.is_empty()", self.info)
     }
 
+    /// Assert that `self` has the given length.
     pub fn is_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
         let test_result = self.this.len() == len;
         BinaryAssertion::new(self.this, len, test_result, "lhs.is_len(rhs)", self.info)
     }
 
+    /// Assert that `self` does not have the given length.
     pub fn is_not_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
         let test_result = self.this.len() != len;
         BinaryAssertion::new(self.this, len, test_result, "!lhs.is_len(rhs)", self.info)
     }
 
+    /// Assert that `self` contains `elem`.
     pub fn contains(self, elem: T) -> BinaryAssertion<&'a [T], T>
     where
         T: PartialEq,
@@ -390,6 +393,7 @@ impl<'a, T> Assert<&'a [T]> {
         BinaryAssertion::new(self.this, elem, test_result, "lhs.contains(rhs)", self.info)
     }
 
+    /// Assert that `self` does not contain `elem`.
     pub fn does_not_contain(self, elem: T) -> BinaryAssertion<&'a [T], T>
     where
         T: PartialEq,
