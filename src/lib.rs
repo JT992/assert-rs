@@ -2,7 +2,7 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 pub mod assertion;
-pub use assertion::Assertion;
+pub use assertion::{AssertAll, Assertion};
 
 use assertion::{BinaryAssertion, UnaryAssertion};
 

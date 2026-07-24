@@ -3,6 +3,7 @@ use core::fmt::{Debug, Display};
 use crate::AssertInfo;
 
 mod binary;
+mod collected;
 mod fail;
 mod multi;
 mod should_fail;
@@ -13,6 +14,7 @@ mod unary;
 mod multi_dyn;
 
 pub use binary::BinaryAssertion;
+pub use collected::{AssertAll, CollectedAssertion};
 pub use fail::Fail;
 pub use multi::MultiAssertion;
 pub use should_fail::ShouldFail;
