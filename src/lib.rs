@@ -409,6 +409,3 @@ impl<'a, T> Assert<&'a [T]> {
         )
     }
 }
-
-#[cfg(test)]
-mod tests;

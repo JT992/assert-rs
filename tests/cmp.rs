@@ -1,4 +1,5 @@
-use crate::*;
+#![cfg(test)]
+use assert_rs::*;
 
 #[test]
 fn is_equal_to() -> impl Assertion {
