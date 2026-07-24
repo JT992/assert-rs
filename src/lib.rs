@@ -6,7 +6,7 @@ pub use assertion::Assertion;
 use assertion::{BinaryAssertion, UnaryAssertion};
 
 use core::fmt::{Debug, Display};
-use std::ops::Deref;
+use core::ops::Deref;
 
 /// A wrapper around some object that can be reasoned about.
 ///
@@ -94,7 +94,7 @@ impl<T> Assert<T> {
     /// # Errors
     ///
     /// `Err` if the two values are not equal.
-    pub fn is_equal_to<U>(self, other: U) -> impl Assertion
+    pub fn is_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialEq<U> + Debug,
         U: Debug,
@@ -108,7 +108,7 @@ impl<T> Assert<T> {
     /// # Errors
     ///
     /// `Err` if the two values are equal.
-    pub fn is_not_equal_to<U>(self, other: U) -> impl Assertion
+    pub fn is_not_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialEq<U> + Debug,
         U: Debug,
@@ -117,7 +117,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs != rhs", self.info)
     }
 
-    pub fn is_greater_than<U>(self, other: U) -> impl Assertion
+    pub fn is_greater_than<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
         U: Debug,
@@ -126,7 +126,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs > rhs", self.info)
     }
 
-    pub fn is_less_than<U>(self, other: U) -> impl Assertion
+    pub fn is_less_than<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
         U: Debug,
@@ -135,7 +135,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs < rhs", self.info)
     }
 
-    pub fn is_greater_than_or_equal_to<U>(self, other: U) -> impl Assertion
+    pub fn is_greater_than_or_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
         U: Debug,
@@ -144,7 +144,7 @@ impl<T> Assert<T> {
         BinaryAssertion::new(self.this, other, test_result, "lhs >= rhs", self.info)
     }
 
-    pub fn is_less_than_or_equal_to<U>(self, other: U) -> impl Assertion
+    pub fn is_less_than_or_equal_to<U>(self, other: U) -> BinaryAssertion<T, U>
     where
         T: PartialOrd<U> + Debug,
         U: Debug,
@@ -182,7 +182,7 @@ impl Assert<bool> {
     /// # Errors
     ///
     /// `Err` if `self` is false.
-    pub fn is_true(self) -> impl Assertion {
+    pub const fn is_true(self) -> UnaryAssertion<bool> {
         UnaryAssertion::new(self.this, self.this, "this.is_true()", self.info)
     }
 
@@ -191,7 +191,7 @@ impl Assert<bool> {
     /// # Errors
     ///
     /// `Err` if `self` is true.
-    pub fn is_false(self) -> impl Assertion {
+    pub const fn is_false(self) -> UnaryAssertion<bool> {
         UnaryAssertion::new(self.this, !self.this, "this.is_false()", self.info)
     }
 }
@@ -202,7 +202,7 @@ impl<T: Debug> Assert<Option<T>> {
     /// # Errors
     ///
     /// `Err` if `self` is `None`.
-    pub fn is_some(self) -> impl Assertion {
+    pub fn is_some(self) -> UnaryAssertion<Option<T>> {
         let test_result = self.this.is_some();
         UnaryAssertion::new(self.this, test_result, "this.is_some()", self.info)
     }
@@ -212,12 +212,12 @@ impl<T: Debug> Assert<Option<T>> {
     /// # Errors
     ///
     /// `Err` if `self` is `Some`.
-    pub fn is_none(self) -> impl Assertion {
+    pub fn is_none(self) -> UnaryAssertion<Option<T>> {
         let test_result = self.this.is_none();
         UnaryAssertion::new(self.this, test_result, "this.is_none()", self.info)
     }
 
-    pub fn is_some_and<F, A>(self, f: F) -> impl Assertion
+    pub fn is_some_and<F, A>(self, f: F) -> UnaryAssertion<Option<T>>
     where
         F: Fn(Assert<&T>) -> A,
         A: Assertion,
@@ -229,7 +229,7 @@ impl<T: Debug> Assert<Option<T>> {
         UnaryAssertion::new(self.this, test_result, "this.is_some_and(f)", self.info)
     }
 
-    pub fn is_none_or<F, A>(self, f: F) -> impl Assertion
+    pub fn is_none_or<F, A>(self, f: F) -> UnaryAssertion<Option<T>>
     where
         F: Fn(Assert<&T>) -> A,
         A: Assertion,
@@ -248,7 +248,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     /// # Errors
     ///
     /// `Err` if `self` is `Err`.
-    pub fn is_ok(self) -> impl Assertion {
+    pub fn is_ok(self) -> UnaryAssertion<Result<T, E>> {
         let test_result = self.this.is_ok();
         UnaryAssertion::new(self.this, test_result, "this.is_ok()", self.info)
     }
@@ -258,7 +258,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     /// # Errors
     ///
     /// `Err` if `self` is `Ok`.
-    pub fn is_err(self) -> impl Assertion {
+    pub fn is_err(self) -> UnaryAssertion<Result<T, E>> {
         let test_result = self.this.is_err();
         UnaryAssertion::new(self.this, test_result, "this.is_err()", self.info)
     }
@@ -275,7 +275,7 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
         UnaryAssertion::new(self.this, test_result, "this.is_ok_and(f)", self.info)
     }
 
-    pub fn is_err_and<F, A>(self, f: F) -> impl Assertion
+    pub fn is_err_and<F, A>(self, f: F) -> UnaryAssertion<Result<T, E>>
     where
         F: Fn(Assert<&E>) -> A,
         A: Assertion,
