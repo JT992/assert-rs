@@ -26,4 +26,4 @@ fn multi_assert_dyn() -> impl Assertion {
 }
 ```
 
-The `#[dyn]` attribute is only available if the `no_alloc` feature is disabled, as it requires [`Box`] to work.
+The `#[dyn]` attribute is only available if the `alloc` feature is enabled, as it requires [`Box`] to work.

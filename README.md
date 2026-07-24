@@ -75,7 +75,7 @@ fn multi_assert_dyn() -> impl Assertion {
 
 ## Feature flags
 
-Support for `std` (and `alloc`) is provided by default, but these can be disabled with the `no_std` and `no_alloc` feature flags (where `no_alloc` implies `no_std`).
+Support for `std` (and `alloc`) is provided by default, but these can be disabled with the `std` and `alloc` feature flags (where `std` implies `alloc`).
 
-- Enabling `no_std` removes the `std::process::Termination` requirement and implementations for `Assertion`. It will not be possible to return `impl Assertion` from tests without this flag, however if you're using a custom test framework you should be able to build around this.
-- Enabling `no_alloc` will also enable `no_std`, and will remove the ability to use the `#[dyn]` attribute in `multi_assert!`, as it requires `Box` to work.
+- Disabling `std` removes the `std::process::Termination` requirement and implementations for `Assertion`. It will not be possible to return `impl Assertion` from tests without this flag, however if you're using a custom test framework you should be able to build around this.
+- Disabling `alloc` will remove the ability to use the `#[dyn]` attribute in `multi_assert!`, as it requires `Box` to work.

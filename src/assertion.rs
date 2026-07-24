@@ -2,7 +2,7 @@ use core::fmt::{Debug, Display};
 
 use crate::AssertInfo;
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 #[must_use = "assertions do not fire unless returned from a test"]
 /// An assertion that has been made about some object.
 pub trait Assertion: Debug + Display + std::process::Termination {
@@ -31,7 +31,7 @@ pub trait Assertion: Debug + Display + std::process::Termination {
     }
 }
 
-#[cfg(feature = "no_std")]
+#[cfg(not(feature = "std"))]
 #[must_use = "assertions do not fire unless returned from a test"]
 /// An assertion that has been made about some object.
 pub trait Assertion: Debug + Display {
@@ -119,7 +119,7 @@ impl<T, U> BinaryAssertion<T, U> {
     }
 }
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 impl<T, U> std::process::Termination for BinaryAssertion<T, U>
 where
     T: Debug,
@@ -198,7 +198,7 @@ impl<T> UnaryAssertion<T> {
     }
 }
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 impl<T> std::process::Termination for UnaryAssertion<T>
 where
     T: Debug,
@@ -255,7 +255,7 @@ impl Succeed {
     }
 }
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 impl std::process::Termination for Succeed {
     fn report(self) -> std::process::ExitCode {
         std::process::ExitCode::SUCCESS
@@ -320,7 +320,7 @@ impl Fail {
     }
 }
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 impl std::process::Termination for Fail {
     fn report(self) -> std::process::ExitCode {
         std::process::ExitCode::FAILURE
@@ -363,7 +363,7 @@ impl<A: Assertion> Display for ShouldFail<A> {
     }
 }
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 impl<A: Assertion> std::process::Termination for ShouldFail<A> {
     fn report(self) -> std::process::ExitCode {
         if self.0.test() {
@@ -387,10 +387,10 @@ impl<A: Assertion> Debug for ShouldFail<A> {
     }
 }
 
-#[cfg(not(feature = "no_alloc"))]
+#[cfg(feature = "alloc")]
 pub use multi_dyn_assertion::MultiDynAssertion;
 
-#[cfg(not(feature = "no_alloc"))]
+#[cfg(feature = "alloc")]
 mod multi_dyn_assertion {
     use super::{Assertion, Debug, Display};
 
@@ -426,7 +426,7 @@ mod multi_dyn_assertion {
         }
     }
 
-    #[cfg(not(feature = "no_std"))]
+    #[cfg(feature = "std")]
     impl<const N: usize> std::process::Termination for MultiDynAssertion<N> {
         fn report(self) -> std::process::ExitCode {
             if self.test() {
@@ -479,7 +479,7 @@ impl<A: Assertion, const N: usize> MultiAssertion<A, N> {
     }
 }
 
-#[cfg(not(feature = "no_std"))]
+#[cfg(feature = "std")]
 impl<A: Assertion, const N: usize> std::process::Termination for MultiAssertion<A, N> {
     fn report(self) -> std::process::ExitCode {
         if self.test() {
@@ -503,7 +503,7 @@ impl<A: Assertion, const N: usize> Debug for MultiAssertion<A, N> {
     }
 }
 
-#[cfg(not(feature = "no_alloc"))]
+#[cfg(feature = "alloc")]
 #[cfg_attr(doc, doc = include_str!("multi_assert_doc.md"))]
 #[macro_export]
 macro_rules! multi_assert {
@@ -519,7 +519,7 @@ macro_rules! multi_assert {
     };
 }
 
-#[cfg(feature = "no_alloc")]
+#[cfg(not(feature = "alloc"))]
 #[cfg_attr(doc, doc = include_str!("multi_assert_doc.md"))]
 #[macro_export]
 macro_rules! multi_assert {

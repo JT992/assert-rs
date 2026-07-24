@@ -6,8 +6,9 @@ edition = "2024"
 [dependencies]
 
 [features]
-no_std = []
-no_alloc = ["no_std"]
+default = ["std", "alloc"]
+std = ["alloc"]
+alloc = []
 
 [lints.clippy]
 # pedantic - deny all
