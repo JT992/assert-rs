@@ -288,5 +288,66 @@ impl<T: Debug, E: Debug> Assert<Result<T, E>> {
     }
 }
 
+impl<'a, T> Assert<&'a [T]> {
+    pub fn is_sorted(self) -> UnaryAssertion<&'a [T]>
+    where
+        T: PartialOrd,
+    {
+        let test_result = self.this.is_sorted();
+        UnaryAssertion::new(self.this, test_result, "this.is_sorted()", self.info)
+    }
+
+    pub fn is_not_sorted(self) -> UnaryAssertion<&'a [T]>
+    where
+        T: PartialOrd,
+    {
+        let test_result = !self.this.is_sorted();
+        UnaryAssertion::new(self.this, test_result, "!this.is_sorted()", self.info)
+    }
+
+    pub fn is_sorted_by<'b, F>(self, compare: F) -> UnaryAssertion<&'a [T]>
+    where
+        F: FnMut(&'b T, &'b T) -> bool,
+        'a: 'b, // is this required? should I just use 'a and remove 'b?
+    {
+        let test_result = self.this.is_sorted_by(compare);
+        UnaryAssertion::new(self.this, test_result, "this.is_sorted_by()", self.info)
+    }
+
+    pub fn is_not_sorted_by<'b, F>(self, compare: F) -> UnaryAssertion<&'a [T]>
+    where
+        F: FnMut(&'b T, &'b T) -> bool,
+        'a: 'b, // is this required? should I just use 'a and remove 'b?
+    {
+        let test_result = !self.this.is_sorted_by(compare);
+        UnaryAssertion::new(self.this, test_result, "!this.is_sorted_by()", self.info)
+    }
+
+    pub fn is_sorted_by_key<'b, F, K>(self, f: F) -> UnaryAssertion<&'a [T]>
+    where
+        F: FnMut(&'b T) -> K,
+        K: PartialOrd,
+        'a: 'b,
+    {
+        let test_result = self.this.is_sorted_by_key(f);
+        UnaryAssertion::new(self.this, test_result, "this.is_sorted_by_key()", self.info)
+    }
+
+    pub fn is_not_sorted_by_key<'b, F, K>(self, f: F) -> UnaryAssertion<&'a [T]>
+    where
+        F: FnMut(&'b T) -> K,
+        K: PartialOrd,
+        'a: 'b,
+    {
+        let test_result = !self.this.is_sorted_by_key(f);
+        UnaryAssertion::new(
+            self.this,
+            test_result,
+            "!this.is_sorted_by_key()",
+            self.info,
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests;
