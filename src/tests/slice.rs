@@ -159,3 +159,27 @@ fn doesnt_not_contain() -> impl Assertion {
     let s: &[i32] = &[6, 7, 8, 9];
     assert_that!(s).does_not_contain(9).should_fail()
 }
+
+#[test]
+fn is_in() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(8).is_in(s)
+}
+
+#[test]
+fn isnt_in() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(10).is_in(s).should_fail()
+}
+
+#[test]
+fn is_not_in() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(42).is_not_in(s)
+}
+
+#[test]
+fn isnt_not_in() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(6).is_not_in(s).should_fail()
+}

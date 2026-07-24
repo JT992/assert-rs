@@ -152,6 +152,20 @@ impl<T> Assert<T> {
         let test_result = self.this <= other;
         BinaryAssertion::new(self.this, other, test_result, "lhs <= rhs", self.info)
     }
+
+    pub fn is_in<'a>(self, container: &'a [T]) -> BinaryAssertion<&'a [T], T>
+    where
+        T: PartialEq,
+    {
+        self.info.reassert(container).contains(self.this)
+    }
+
+    pub fn is_not_in<'a>(self, container: &'a [T]) -> BinaryAssertion<&'a [T], T>
+    where
+        T: PartialEq,
+    {
+        self.info.reassert(container).does_not_contain(self.this)
+    }
 }
 
 impl<T> Assert<&T> {
