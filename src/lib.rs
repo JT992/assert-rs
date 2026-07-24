@@ -367,6 +367,28 @@ impl<'a, T> Assert<&'a [T]> {
         let test_result = self.this.len() != len;
         BinaryAssertion::new(self.this, len, test_result, "!lhs.is_len(rhs)", self.info)
     }
+
+    pub fn contains(self, elem: T) -> BinaryAssertion<&'a [T], T>
+    where
+        T: PartialEq,
+    {
+        let test_result = self.this.contains(&elem);
+        BinaryAssertion::new(self.this, elem, test_result, "lhs.contains(rhs)", self.info)
+    }
+
+    pub fn does_not_contain(self, elem: T) -> BinaryAssertion<&'a [T], T>
+    where
+        T: PartialEq,
+    {
+        let test_result = !self.this.contains(&elem);
+        BinaryAssertion::new(
+            self.this,
+            elem,
+            test_result,
+            "!lhs.contains(rhs)",
+            self.info,
+        )
+    }
 }
 
 #[cfg(test)]

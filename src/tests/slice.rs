@@ -135,3 +135,27 @@ fn isnt_not_len() -> impl Assertion {
     let s: &[i32] = &[11, 12];
     assert_that!(s).is_not_len(2).should_fail()
 }
+
+#[test]
+fn contains() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(s).contains(7)
+}
+
+#[test]
+fn containsnt() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(s).contains(10).should_fail()
+}
+
+#[test]
+fn does_not_contain() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(s).does_not_contain(4)
+}
+
+#[test]
+fn doesnt_not_contain() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(s).does_not_contain(9).should_fail()
+}
