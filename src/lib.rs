@@ -347,6 +347,26 @@ impl<'a, T> Assert<&'a [T]> {
             self.info,
         )
     }
+
+    pub fn is_empty(self) -> UnaryAssertion<&'a [T]> {
+        let test_result = self.this.is_empty();
+        UnaryAssertion::new(self.this, test_result, "this.is_empty()", self.info)
+    }
+
+    pub fn is_not_empty(self) -> UnaryAssertion<&'a [T]> {
+        let test_result = !self.this.is_empty();
+        UnaryAssertion::new(self.this, test_result, "!this.is_empty()", self.info)
+    }
+
+    pub fn is_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
+        let test_result = self.this.len() == len;
+        BinaryAssertion::new(self.this, len, test_result, "lhs.is_len(rhs)", self.info)
+    }
+
+    pub fn is_not_len(self, len: usize) -> BinaryAssertion<&'a [T], usize> {
+        let test_result = self.this.len() != len;
+        BinaryAssertion::new(self.this, len, test_result, "!lhs.is_len(rhs)", self.info)
+    }
 }
 
 #[cfg(test)]

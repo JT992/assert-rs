@@ -87,3 +87,51 @@ fn isnt_not_sorted_by_key() -> impl Assertion {
         .is_not_sorted_by_key(|s| s.len())
         .should_fail()
 }
+
+#[test]
+fn is_empty() -> impl Assertion {
+    let s: &[i32] = &[];
+    assert_that!(s).is_empty()
+}
+
+#[test]
+fn isnt_empty() -> impl Assertion {
+    let s: &[i32] = &[1, 2, 3];
+    assert_that!(s).is_empty().should_fail()
+}
+
+#[test]
+fn is_not_empty() -> impl Assertion {
+    let s: &[i32] = &[1, 2, 3];
+    assert_that!(s).is_not_empty()
+}
+
+#[test]
+fn isnt_not_empty() -> impl Assertion {
+    let s: &[i32] = &[];
+    assert_that!(s).is_not_empty().should_fail()
+}
+
+#[test]
+fn is_len() -> impl Assertion {
+    let s: &[i32] = &[1, 2, 3];
+    assert_that!(s).is_len(3)
+}
+
+#[test]
+fn isnt_len() -> impl Assertion {
+    let s: &[i32] = &[4, 5];
+    assert_that!(s).is_len(3).should_fail()
+}
+
+#[test]
+fn is_not_len() -> impl Assertion {
+    let s: &[i32] = &[6, 7, 8, 9];
+    assert_that!(s).is_not_len(10)
+}
+
+#[test]
+fn isnt_not_len() -> impl Assertion {
+    let s: &[i32] = &[11, 12];
+    assert_that!(s).is_not_len(2).should_fail()
+}
