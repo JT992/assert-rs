@@ -22,20 +22,6 @@ pub trait Assertion: Debug + Display + std::process::Termination {
     fn unwrap(&self) {
         assert!(self.test(), "failed assertion was unwrapped:\n{self}");
     }
-
-    fn and(self, other: impl Assertion) -> impl Assertion
-    where
-        Self: Sized,
-    {
-        AndAssertion(self, other)
-    }
-
-    fn or(self, other: impl Assertion) -> impl Assertion
-    where
-        Self: Sized,
-    {
-        OrAssertion(self, other)
-    }
 }
 
 #[cfg(feature = "no_std")]
@@ -49,6 +35,14 @@ pub trait Assertion: Debug + Display {
         Self: Sized,
     {
         ShouldFail(self)
+    }
+
+    #[allow(
+        clippy::panic,
+        reason = "I agree with you clippy, but some people don't care about panics."
+    )]
+    fn unwrap(&self) {
+        assert!(self.test(), "failed assertion was unwrapped:\n{self}");
     }
 }
 
@@ -357,39 +351,91 @@ impl<A: Assertion> Debug for ShouldFail<A> {
     }
 }
 
-pub struct AndAssertion<A, B>(A, B)
-where
-    A: Assertion,
-    B: Assertion;
+#[cfg(not(feature = "no_alloc"))]
+pub use multi_dyn_assertion::MultiDynAssertion;
 
-impl<A: Assertion, B: Assertion> Display for AndAssertion<A, B> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if !self.0.test() && !self.1.test() {
-            write!(
-                f,
-                "both assertions failed when combined with .and()\nassertion 1: {}\nassertion 2: {}",
-                self.0, self.1
-            )
-        } else if !self.0.test() {
-            write!(
-                f,
-                "first assertion failed when combined with .and()\nassertion 1: {}",
-                self.0
-            )
-        } else if !self.1.test() {
-            write!(
-                f,
-                "second assertion failed when combined with .and()\nassertion 2: {}",
-                self.1
-            )
-        } else {
-            write!(f, "(neither assertion failed)")
+#[cfg(not(feature = "no_alloc"))]
+mod multi_dyn_assertion {
+    use super::{Assertion, Debug, Display};
+
+    extern crate alloc;
+    use alloc::boxed::Box;
+
+    pub struct MultiDynAssertion<const N: usize>([Box<dyn Assertion>; N]);
+
+    impl<const N: usize> Display for MultiDynAssertion<N> {
+        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            write!(f, "assertion failures in a multi-assert:")?;
+            for (i, assertion) in self.0.iter().enumerate() {
+                if assertion.test() {
+                    write!(f, "\n{i}. [ok]")?;
+                } else {
+                    writeln!(f, "\n{i}. {assertion}")?;
+                }
+            }
+            Ok(())
+        }
+    }
+
+    impl<const N: usize> MultiDynAssertion<N> {
+        #[must_use]
+        /// You can use [`multi_assert!`] with `#[dyn]` instead, but it's not required.
+        pub fn new(assertions: [Box<dyn Assertion>; N]) -> Self {
+            Self(assertions)
+        }
+    }
+
+    #[cfg(not(feature = "no_std"))]
+    impl<const N: usize> std::process::Termination for MultiDynAssertion<N> {
+        fn report(self) -> std::process::ExitCode {
+            if self.test() {
+                std::process::ExitCode::SUCCESS
+            } else {
+                println!("{self}");
+                std::process::ExitCode::FAILURE
+            }
+        }
+    }
+
+    impl<const N: usize> Assertion for MultiDynAssertion<N> {
+        fn test(&self) -> bool {
+            self.0.iter().all(|a| a.test())
+        }
+    }
+
+    impl<const N: usize> Debug for MultiDynAssertion<N> {
+        fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+            Display::fmt(self, f)
         }
     }
 }
 
+pub struct MultiAssertion<A: Assertion, const N: usize>([A; N]);
+
+impl<A: Assertion, const N: usize> Display for MultiAssertion<A, N> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "assertion failures in a multi-assert:")?;
+        for (i, assertion) in self.0.iter().enumerate() {
+            if assertion.test() {
+                write!(f, "\n{i}. [ok]")?;
+            } else {
+                writeln!(f, "\n{i}. {assertion}")?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl<A: Assertion, const N: usize> MultiAssertion<A, N> {
+    #[must_use]
+    /// You can use [`multi_assert!`] instead, but it's not required.
+    pub const fn new(assertions: [A; N]) -> Self {
+        Self(assertions)
+    }
+}
+
 #[cfg(not(feature = "no_std"))]
-impl<A: Assertion, B: Assertion> std::process::Termination for AndAssertion<A, B> {
+impl<A: Assertion, const N: usize> std::process::Termination for MultiAssertion<A, N> {
     fn report(self) -> std::process::ExitCode {
         if self.test() {
             std::process::ExitCode::SUCCESS
@@ -400,69 +446,42 @@ impl<A: Assertion, B: Assertion> std::process::Termination for AndAssertion<A, B
     }
 }
 
-impl<A: Assertion, B: Assertion> Assertion for AndAssertion<A, B> {
+impl<A: Assertion, const N: usize> Assertion for MultiAssertion<A, N> {
     fn test(&self) -> bool {
-        self.0.test() && self.1.test()
+        self.0.iter().all(Assertion::test)
     }
 }
 
-impl<A: Assertion, B: Assertion> Debug for AndAssertion<A, B> {
+impl<A: Assertion, const N: usize> Debug for MultiAssertion<A, N> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         Display::fmt(self, f)
     }
 }
 
-pub struct OrAssertion<A, B>(A, B)
-where
-    A: Assertion,
-    B: Assertion;
-
-impl<A: Assertion, B: Assertion> Display for OrAssertion<A, B> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if !self.0.test() && !self.1.test() {
-            write!(
-                f,
-                "both assertions failed when combined with .or()\nassertion 1: {}\nassertion 2: {}",
-                self.0, self.1
-            )
-        } else if !self.0.test() {
-            write!(
-                f,
-                "first assertion failed when combined with .or()\nassertion 1: {}",
-                self.0
-            )
-        } else if !self.1.test() {
-            write!(
-                f,
-                "second assertion failed when combined with .or()\nassertion 2: {}",
-                self.1
-            )
-        } else {
-            write!(f, "(neither assertion failed)")
-        }
-    }
+#[cfg(not(feature = "no_alloc"))]
+#[macro_export]
+macro_rules! multi_assert {
+    [#[dyn] $($this:expr),+ $(,)?] => {
+        $crate::assertion::MultiDynAssertion::new([
+            $(Box::new($this),)+
+        ])
+    };
+    [$($this:expr),+ $(,)?] => {
+        $crate::assertion::MultiAssertion::new([
+            $($this,)+
+        ])
+    };
 }
 
-#[cfg(not(feature = "no_std"))]
-impl<A: Assertion, B: Assertion> std::process::Termination for OrAssertion<A, B> {
-    fn report(self) -> std::process::ExitCode {
-        if self.test() {
-            std::process::ExitCode::SUCCESS
-        } else {
-            println!("{self}");
-            std::process::ExitCode::FAILURE
-        }
-    }
-}
-
-impl<A: Assertion, B: Assertion> Assertion for OrAssertion<A, B> {
-    fn test(&self) -> bool {
-        self.0.test() || self.1.test()
-    }
-}
-
-impl<A: Assertion, B: Assertion> Debug for OrAssertion<A, B> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        Display::fmt(self, f)
-    }
+#[cfg(feature = "no_alloc")]
+#[macro_export]
+macro_rules! multi_assert {
+    [#[dyn] $($this:expr),+ $(,)?] => {
+        compile_error!("cannot use #[dyn] if the no_alloc feature is enabled")
+    };
+    [$($this:expr),+ $(,)?] => {
+        $crate::assertion::MultiAssertion::new([
+            $($this,)+
+        ])
+    };
 }
